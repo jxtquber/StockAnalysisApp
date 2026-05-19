@@ -15,6 +15,7 @@ class StockRepository(
         Stock("600519", "贵州茅台", "SH", "GZMT"),
         Stock("000001", "平安银行", "SZ", "PAYH"),
         Stock("300750", "宁德时代", "SZ", "NDSD"),
+        Stock("300274", "阳光电源", "SZ", "YGDY"),
         Stock("601318", "中国平安", "SH", "ZGPA"),
         Stock("000858", "五粮液", "SZ", "WLY"),
         Stock("600036", "招商银行", "SH", "ZSYH"),
@@ -76,10 +77,24 @@ class StockRepository(
 
     private fun searchFallback(keyword: String): List<Stock> {
         val text = keyword.lowercase()
-        return fallbackStocks.filter { stock ->
+        val matches = fallbackStocks.filter { stock ->
             stock.symbol.contains(text) ||
                 stock.name.contains(keyword, ignoreCase = true) ||
                 stock.pinyin.lowercase().contains(text)
+        }
+        if (matches.isNotEmpty()) return matches
+        if (keyword.matches(Regex("\\d{6}"))) {
+            return listOf(Stock(keyword, "股票 $keyword", inferMarket(keyword), ""))
+        }
+        return emptyList()
+    }
+
+    private fun inferMarket(symbol: String): String {
+        return when {
+            symbol.startsWith("6") -> "SH"
+            symbol.startsWith("0") || symbol.startsWith("3") -> "SZ"
+            symbol.startsWith("8") || symbol.startsWith("4") -> "BJ"
+            else -> ""
         }
     }
 
